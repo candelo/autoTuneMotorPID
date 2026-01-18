@@ -363,9 +363,28 @@ float PID_Compute(PID_Controller_t *pid, float measurement) {
     // Termino proporcional
     float p_term = pid->Kp * pid->error;
 
-    // Termino integral con anti-windup
-    pid->integral += pid->error * pid->dt;
+    // Termino integral con anti-windup mejorado
+    float integral_new = pid->integral + pid->error * pid->dt;
+
+    // Anti-windup: no acumular si la salida esta saturada y el error tiene el mismo signo
+    float output_unsat = p_term + pid->Ki * integral_new + pid->Kd * pid->derivative;
+    bool saturated = (output_unsat > pid->output_max) || (output_unsat < pid->output_min);
+    bool same_sign = (pid->error * output_unsat) > 0;
+
+    if (saturated && same_sign) {
+        // No acumular integral si saturado en la misma direccion
+    } else {
+        pid->integral = integral_new;
+    }
+
+    // Limitar integral
     pid->integral = Constrain_Float(pid->integral, -pid->integral_max, pid->integral_max);
+
+    // Anti-windup adicional: reducir integral si el error cambia de signo (cruce por cero)
+    if ((pid->error * pid->prev_error) < 0) {
+        pid->integral *= 0.5f;  // Reducir integral en cruce por cero
+    }
+
     float i_term = pid->Ki * pid->integral;
 
     // Termino derivativo (sobre la medicion para evitar derivative kick)
@@ -435,15 +454,32 @@ void Motor_ControlLoop(Motor_t *motor) {
         voltage_total += pid_correction;
     }
 
-    // Limitar segun direccion deseada
+    // Frenado activo: permitir voltaje en direccion contraria para frenar
+    // Limitar voltaje segun situacion
     if (motor->velocity_setpoint > 0) {
-        // Direccion adelante: voltaje entre 0 y VOLTAGE_MAX
-        voltage_total = Constrain_Float(voltage_total, 0.0f, VOLTAGE_MAX);
+        if (motor->velocity_mms > motor->velocity_setpoint * 1.1f) {
+            // Velocidad muy alta: permitir frenado activo (voltaje negativo limitado)
+            voltage_total = Constrain_Float(voltage_total, -VOLTAGE_MAX * 0.5f, VOLTAGE_MAX);
+        } else {
+            // Normal: voltaje positivo
+            voltage_total = Constrain_Float(voltage_total, 0.0f, VOLTAGE_MAX);
+        }
     } else if (motor->velocity_setpoint < 0) {
-        // Direccion atras: voltaje entre -VOLTAGE_MAX y 0
-        voltage_total = Constrain_Float(voltage_total, -VOLTAGE_MAX, 0.0f);
+        if (motor->velocity_mms < motor->velocity_setpoint * 1.1f) {
+            // Velocidad muy negativa: permitir frenado activo (voltaje positivo limitado)
+            voltage_total = Constrain_Float(voltage_total, -VOLTAGE_MAX, VOLTAGE_MAX * 0.5f);
+        } else {
+            // Normal: voltaje negativo
+            voltage_total = Constrain_Float(voltage_total, -VOLTAGE_MAX, 0.0f);
+        }
     } else {
-        voltage_total = 0.0f;
+        // Setpoint = 0: frenado activo completo si hay velocidad
+        if (fabsf(motor->velocity_mms) > 10.0f) {
+            // Frenar activamente
+            voltage_total = Constrain_Float(voltage_total, -VOLTAGE_MAX * 0.5f, VOLTAGE_MAX * 0.5f);
+        } else {
+            voltage_total = 0.0f;
+        }
     }
 
     // Aplicar voltaje al motor
