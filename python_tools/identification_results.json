@@ -1,0 +1,66 @@
+{
+  "feedforward": {
+    "a": 0.0063705169641061305,
+    "b": 0.3124994759762491,
+    "r_squared": 0.9997770835708726
+  },
+  "data_points": [
+    {
+      "voltage": 0.5,
+      "velocity": 0.0,
+      "velocity_std": 0.0
+    },
+    {
+      "voltage": 1.1111111111111112,
+      "velocity": 120.2166504854369,
+      "velocity_std": 2.1022172631602305
+    },
+    {
+      "voltage": 1.7222222222222223,
+      "velocity": 220.3037378640777,
+      "velocity_std": 1.4835817028896099
+    },
+    {
+      "voltage": 2.3333333333333335,
+      "velocity": 318.30208737864075,
+      "velocity_std": 1.2650614982311026
+    },
+    {
+      "voltage": 2.9444444444444446,
+      "velocity": 415.84169902912623,
+      "velocity_std": 1.1448146187738335
+    },
+    {
+      "voltage": 3.555555555555556,
+      "velocity": 512.6990291262136,
+      "velocity_std": 1.1497277132806893
+    },
+    {
+      "voltage": 4.166666666666667,
+      "velocity": 606.9708252427184,
+      "velocity_std": 1.2205604309399818
+    },
+    {
+      "voltage": 4.777777777777779,
+      "velocity": 704.1706796116505,
+      "velocity_std": 1.3104907271304886
+    },
+    {
+      "voltage": 5.388888888888889,
+      "velocity": 798.00427184466,
+      "velocity_std": 1.471571778377127
+    },
+    {
+      "voltage": 6.0,
+      "velocity": 885.1450485436893,
+      "velocity_std": 1.2707133336375636
+    }
+  ],
+  "parameters": {
+    "voltage_min": 0.5,
+    "voltage_max": 6.0,
+    "voltage_steps": 10,
+    "settle_time": 2.0,
+    "sample_time": 2.0
+  }
+}
