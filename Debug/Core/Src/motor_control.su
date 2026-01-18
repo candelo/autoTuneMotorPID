@@ -20,8 +20,8 @@
 ../Core/Src/motor_control.c:406:6:PID_Reset	16	static
 ../Core/Src/motor_control.c:414:6:PID_SetTunings	24	static
 ../Core/Src/motor_control.c:420:6:PID_SetLimits	24	static
-../Core/Src/motor_control.c:432:6:Motor_ControlLoop	32	static
-../Core/Src/motor_control.c:520:6:Motor_ProcessCommand	72	static
-../Core/Src/motor_control.c:634:6:Motor_SendStatus	168	static
-../Core/Src/motor_control.c:661:6:Motor_SendTelemetry	96	static
-../Core/Src/motor_control.c:682:6:Motor_IsStreamingEnabled	4	static
+../Core/Src/motor_control.c:432:6:Motor_ControlLoop	48	static
+../Core/Src/motor_control.c:527:6:Motor_ProcessCommand	72	static
+../Core/Src/motor_control.c:641:6:Motor_SendStatus	168	static
+../Core/Src/motor_control.c:668:6:Motor_SendTelemetry	96	static
+../Core/Src/motor_control.c:689:6:Motor_IsStreamingEnabled	4	static

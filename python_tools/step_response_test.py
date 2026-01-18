@@ -156,33 +156,47 @@ class StepResponseCapture:
         print("ANÁLISIS DE RESPUESTA")
         print("="*60)
 
+        prev_setpoint = 0
+
         for i, step in enumerate(self.data):
             if len(step.times) < 10:
+                prev_setpoint = step.setpoint
                 continue
 
             vel = np.array(step.velocities)
             sp = step.setpoint
 
             if sp == 0:
+                prev_setpoint = sp
                 continue
 
             # Valor final (promedio último 20%)
             final_idx = int(len(vel) * 0.8)
             vel_final = np.mean(vel[final_idx:])
 
-            # Overshoot
-            if sp > 0:
+            # Valor inicial (primeras muestras)
+            vel_initial = vel[0] if len(vel) > 0 else prev_setpoint
+
+            # Determinar si es escalón ascendente o descendente
+            is_ascending = sp > vel_initial
+
+            # Overshoot/Undershoot
+            if is_ascending:
+                # Escalón ascendente: overshoot es ir por encima del setpoint
                 vel_max = np.max(vel)
                 overshoot = max(0, (vel_max - sp) / sp * 100) if sp != 0 else 0
+                overshoot_type = "Overshoot"
             else:
+                # Escalón descendente: undershoot es ir por debajo del setpoint
                 vel_min = np.min(vel)
-                overshoot = max(0, (sp - vel_min) / abs(sp) * 100) if sp != 0 else 0
+                overshoot = max(0, (sp - vel_min) / sp * 100) if sp != 0 else 0
+                overshoot_type = "Undershoot"
 
             # Error en estado estable
             ss_error = abs(sp - vel_final)
             ss_error_pct = (ss_error / abs(sp) * 100) if sp != 0 else 0
 
-            # Settling time (2% banda)
+            # Settling time (2% banda) - buscar desde el final hacia atrás
             tolerance = abs(sp) * 0.02
             settled = np.abs(vel - sp) < tolerance
             settling_time = step.times[-1]  # Default: nunca se estableció
@@ -195,11 +209,31 @@ class StepResponseCapture:
             else:
                 settling_time = step.times[0]
 
-            print(f"\nEscalón {i+1}: {sp} mm/s")
-            print(f"  Overshoot:     {overshoot:.1f}%")
-            print(f"  Settling time: {settling_time:.3f}s")
-            print(f"  Error SS:      {ss_error:.2f} mm/s ({ss_error_pct:.2f}%)")
-            print(f"  Vel final:     {vel_final:.2f} mm/s")
+            # Rise/Fall time (10% a 90% del cambio)
+            if is_ascending:
+                target_10 = vel_initial + (sp - vel_initial) * 0.1
+                target_90 = vel_initial + (sp - vel_initial) * 0.9
+                idx_10 = np.where(vel >= target_10)[0]
+                idx_90 = np.where(vel >= target_90)[0]
+            else:
+                target_10 = vel_initial - (vel_initial - sp) * 0.1
+                target_90 = vel_initial - (vel_initial - sp) * 0.9
+                idx_10 = np.where(vel <= target_10)[0]
+                idx_90 = np.where(vel <= target_90)[0]
+
+            rise_time = 0
+            if len(idx_10) > 0 and len(idx_90) > 0:
+                rise_time = step.times[idx_90[0]] - step.times[idx_10[0]]
+
+            direction = "↑" if is_ascending else "↓"
+            print(f"\nEscalón {i+1}: {prev_setpoint:.0f} → {sp:.0f} mm/s {direction}")
+            print(f"  {overshoot_type}:   {overshoot:.1f}%")
+            print(f"  Rise/Fall time: {rise_time:.3f}s")
+            print(f"  Settling time:  {settling_time:.3f}s")
+            print(f"  Error SS:       {ss_error:.2f} mm/s ({ss_error_pct:.2f}%)")
+            print(f"  Vel final:      {vel_final:.2f} mm/s")
+
+            prev_setpoint = sp
 
     def plot_results(self, save_path: Optional[str] = None):
         """Genera gráficos de los resultados"""

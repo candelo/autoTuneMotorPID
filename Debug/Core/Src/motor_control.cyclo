@@ -20,8 +20,8 @@
 ../Core/Src/motor_control.c:406:6:PID_Reset	1
 ../Core/Src/motor_control.c:414:6:PID_SetTunings	1
 ../Core/Src/motor_control.c:420:6:PID_SetLimits	1
-../Core/Src/motor_control.c:432:6:Motor_ControlLoop	12
-../Core/Src/motor_control.c:520:6:Motor_ProcessCommand	20
-../Core/Src/motor_control.c:634:6:Motor_SendStatus	1
-../Core/Src/motor_control.c:661:6:Motor_SendTelemetry	2
-../Core/Src/motor_control.c:682:6:Motor_IsStreamingEnabled	1
+../Core/Src/motor_control.c:432:6:Motor_ControlLoop	13
+../Core/Src/motor_control.c:527:6:Motor_ProcessCommand	20
+../Core/Src/motor_control.c:641:6:Motor_SendStatus	1
+../Core/Src/motor_control.c:668:6:Motor_SendTelemetry	2
+../Core/Src/motor_control.c:689:6:Motor_IsStreamingEnabled	1

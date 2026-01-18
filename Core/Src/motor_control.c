@@ -454,31 +454,38 @@ void Motor_ControlLoop(Motor_t *motor) {
         voltage_total += pid_correction;
     }
 
-    // Frenado activo: permitir voltaje en direccion contraria para frenar
-    // Limitar voltaje segun situacion
-    if (motor->velocity_setpoint > 0) {
-        if (motor->velocity_mms > motor->velocity_setpoint * 1.1f) {
-            // Velocidad muy alta: permitir frenado activo (voltaje negativo limitado)
-            voltage_total = Constrain_Float(voltage_total, -VOLTAGE_MAX * 0.5f, VOLTAGE_MAX);
-        } else {
-            // Normal: voltaje positivo
+    // Frenado activo proporcional
+    float vel_error = motor->velocity_mms - motor->velocity_setpoint;
+    float brake_limit = 0.0f;
+
+    if (motor->velocity_setpoint >= 0) {
+        if (vel_error > 50.0f) {
+            // Velocidad muy por encima del setpoint: frenado proporcional
+            // Maximo frenado cuando vel_error > 200 mm/s
+            float brake_ratio = Constrain_Float(vel_error / 200.0f, 0.0f, 1.0f);
+            brake_limit = -VOLTAGE_MAX * 0.3f * brake_ratio;
+            voltage_total = Constrain_Float(voltage_total, brake_limit, VOLTAGE_MAX);
+        } else if (motor->velocity_setpoint > 0) {
+            // Normal: voltaje positivo o cero
             voltage_total = Constrain_Float(voltage_total, 0.0f, VOLTAGE_MAX);
-        }
-    } else if (motor->velocity_setpoint < 0) {
-        if (motor->velocity_mms < motor->velocity_setpoint * 1.1f) {
-            // Velocidad muy negativa: permitir frenado activo (voltaje positivo limitado)
-            voltage_total = Constrain_Float(voltage_total, -VOLTAGE_MAX, VOLTAGE_MAX * 0.5f);
         } else {
-            // Normal: voltaje negativo
-            voltage_total = Constrain_Float(voltage_total, -VOLTAGE_MAX, 0.0f);
+            // Setpoint = 0
+            if (motor->velocity_mms > 20.0f) {
+                voltage_total = Constrain_Float(voltage_total, -VOLTAGE_MAX * 0.2f, 0.0f);
+            } else if (motor->velocity_mms < -20.0f) {
+                voltage_total = Constrain_Float(voltage_total, 0.0f, VOLTAGE_MAX * 0.2f);
+            } else {
+                voltage_total = 0.0f;
+            }
         }
     } else {
-        // Setpoint = 0: frenado activo completo si hay velocidad
-        if (fabsf(motor->velocity_mms) > 10.0f) {
-            // Frenar activamente
-            voltage_total = Constrain_Float(voltage_total, -VOLTAGE_MAX * 0.5f, VOLTAGE_MAX * 0.5f);
+        // Setpoint negativo (direccion reversa)
+        if (vel_error < -50.0f) {
+            float brake_ratio = Constrain_Float(-vel_error / 200.0f, 0.0f, 1.0f);
+            brake_limit = VOLTAGE_MAX * 0.3f * brake_ratio;
+            voltage_total = Constrain_Float(voltage_total, -VOLTAGE_MAX, brake_limit);
         } else {
-            voltage_total = 0.0f;
+            voltage_total = Constrain_Float(voltage_total, -VOLTAGE_MAX, 0.0f);
         }
     }
 
